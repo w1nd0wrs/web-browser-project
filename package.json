@@ -1,0 +1,20 @@
+{
+  "name": "web-browser-project",
+  "version": "1.0.0",
+  "description": "My 2nd web browser project :D.",
+  "homepage": "https://github.com/w1nd0wrs/web-browser-project#readme",
+  "bugs": {
+    "url": "https://github.com/w1nd0wrs/web-browser-project/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/w1nd0wrs/web-browser-project.git"
+  },
+  "license": "MIT",
+  "author": "w1nd0wrs",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}

@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <meta name="description" content="A calmer place to start browsing.">
+  <title>Orbit — New Tab</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #10131b;
+      --text: #f4f3f1;
+      --muted: #9a9eaa;
+      --line: rgba(255,255,255,.1);
+      --surface: rgba(255,255,255,.055);
+      --surface-hover: rgba(255,255,255,.095);
+      --accent: #c8f169;
+      --accent-ink: #17200b;
+      --shadow: 0 24px 80px rgba(0,0,0,.28);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 50% 25%, rgba(77,82,123,.2), transparent 46%),
+        radial-gradient(ellipse at 88% 88%, rgba(139,113,68,.08), transparent 32%),
+        var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+
+    .page {
+      width: min(100% - 64px, 1120px);
+      min-height: 100vh;
+      margin-inline: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 680;
+      letter-spacing: -.035em;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(200,241,105,.34);
+      border-radius: 10px;
+      color: var(--accent);
+      background: rgba(200,241,105,.08);
+    }
+
+    .brand-mark svg { width: 17px; height: 17px; }
+    .brand-word { color: var(--muted); font-weight: 450; }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-button {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      transition: color .18s, background .18s, border-color .18s, transform .18s;
+    }
+
+    .icon-button:hover {
+      color: var(--text);
+      border-color: var(--line);
+      background: var(--surface);
+      transform: translateY(-1px);
+    }
+
+    .icon-button svg { width: 18px; height: 18px; }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: clamp(52px, 9vh, 100px) 0 42px;
+    }
+
+    .intro { text-align: center; animation: rise-in .7s ease both; }
+
+    .eyebrow {
+      margin: 0 0 18px;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .19em;
+      text-transform: uppercase;
+    }
+
+    .clock {
+      margin: 0;
+      font-size: clamp(58px, 9vw, 94px);
+      font-weight: 520;
+      letter-spacing: -.085em;
+      line-height: .98;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .date {
+      margin: 15px 0 0;
+      color: #b7bac3;
+      font-size: 15px;
+      letter-spacing: -.01em;
+    }
+
+    .search-wrap {
+      position: relative;
+      width: min(100%, 660px);
+      margin-top: 46px;
+      animation: rise-in .7s .08s ease both;
+    }
+
+    .search-box {
+      height: 64px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0 13px 0 20px;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 18px;
+      background: rgba(29,32,42,.82);
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.035);
+      transition: border-color .2s, box-shadow .2s, background .2s;
+      backdrop-filter: blur(18px);
+    }
+
+    .search-box:focus-within {
+      border-color: rgba(200,241,105,.55);
+      background: #1d202a;
+      box-shadow: 0 0 0 4px rgba(200,241,105,.07), var(--shadow);
+    }
+
+    .search-icon { width: 20px; height: 20px; flex: 0 0 auto; color: #a4a8b3; }
+
+    #search-input {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      color: var(--text);
+      background: transparent;
+      font-size: 15px;
+    }
+
+    #search-input::placeholder { color: #8d919e; }
+
+    .engine-select {
+      max-width: 118px;
+      padding: 8px 26px 8px 10px;
+      border: 0;
+      border-left: 1px solid var(--line);
+      outline: 0;
+      color: #c1c3ca;
+      background: transparent;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .engine-select option { color: #f4f3f1; background: #1d202a; }
+
+    .submit-search {
+      width: 38px;
+      height: 38px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 12px;
+      color: var(--accent-ink);
+      background: var(--accent);
+      cursor: pointer;
+      transition: transform .18s, filter .18s;
+    }
+
+    .submit-search:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .submit-search svg { width: 17px; height: 17px; }
+
+    .search-hint {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      margin: 0;
+      color: #777b87;
+      font-size: 11px;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+
+    kbd {
+      padding: 2px 6px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 5px;
+      color: #aaadb6;
+      background: rgba(255,255,255,.04);
+      font: inherit;
+    }
+
+    .section-heading {
+      width: min(100%, 660px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 72px;
+      margin-bottom: 20px;
+      animation: rise-in .7s .16s ease both;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      color: #d7d8dc;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -.01em;
+    }
+
+    .section-heading span {
+      color: #777b87;
+      font-size: 11px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .shortcuts {
+      width: min(100%, 660px);
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 13px;
+      animation: rise-in .7s .22s ease both;
+    }
+
+    .shortcut {
+      position: relative;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 16px 8px;
+      border: 1px solid transparent;
+      border-radius: 16px;
+      color: #d6d7dc;
+      background: transparent;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background .18s, border-color .18s, transform .18s;
+    }
+
+    .shortcut:hover {
+      border-color: var(--line);
+      background: var(--surface);
+      transform: translateY(-3px);
+    }
+
+    .shortcut-icon {
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.11);
+      border-radius: 15px;
+      color: var(--shortcut-color, #c8f169);
+      background: var(--shortcut-bg, rgba(200,241,105,.09));
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -.04em;
+    }
+
+    .shortcut-icon svg { width: 21px; height: 21px; }
+    .shortcut-label {
+      max-width: 100%;
+      overflow: hidden;
+      color: #b9bbc4;
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .add-shortcut .shortcut-icon {
+      border-style: dashed;
+      color: #9da1ad;
+      background: rgba(255,255,255,.025);
+      font-size: 22px;
+      font-weight: 400;
+    }
+
+    .remove-shortcut {
+      position: absolute;
+      top: 5px;
+      right: 7px;
+      width: 22px;
+      height: 22px;
+      display: none;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      color: #c4c5cb;
+      background: rgba(12,14,20,.82);
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .shortcut:hover .remove-shortcut { display: grid; }
+
+    .bottom-note {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 32px;
+      color: #777b87;
+      font-size: 11px;
+      animation: rise-in .7s .28s ease both;
+    }
+    .bottom-note svg { width: 14px; height: 14px; color: var(--accent); }
+
+    footer {
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid rgba(255,255,255,.055);
+      color: #737783;
+      font-size: 11px;
+    }
+    .footer-status { display: inline-flex; align-items: center; gap: 8px; }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(200,241,105,.5);
+    }
+
+    dialog {
+      width: min(calc(100% - 32px), 400px);
+      padding: 26px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 20px;
+      color: var(--text);
+      background: #1b1e28;
+      box-shadow: 0 30px 100px rgba(0,0,0,.6);
+    }
+    dialog::backdrop { background: rgba(5,7,12,.68); backdrop-filter: blur(5px); }
+    dialog h2 { margin: 0 0 8px; font-size: 20px; letter-spacing: -.04em; }
+    dialog p { margin: 0 0 22px; color: var(--muted); font-size: 13px; }
+    .field { display: grid; gap: 8px; margin: 15px 0; }
+    .field label { color: #c4c6ce; font-size: 12px; }
+    .field input {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      outline: 0;
+      color: var(--text);
+      background: rgba(255,255,255,.045);
+    }
+    .field input:focus { border-color: rgba(200,241,105,.55); }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 22px; }
+    .dialog-actions button {
+      min-height: 38px;
+      padding: 0 15px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      cursor: pointer;
+    }
+    .dialog-actions .save {
+      border-color: var(--accent);
+      color: var(--accent-ink);
+      background: var(--accent);
+      font-weight: 650;
+    }
+
+    @keyframes rise-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 600px) {
+      .page { width: min(100% - 36px, 440px); }
+      .topbar { height: 68px; }
+      main { padding-top: clamp(60px, 9vh, 88px); }
+      .search-wrap { margin-top: 38px; }
+      .search-box { height: 58px; gap: 10px; padding-left: 15px; }
+      .engine-select { max-width: 96px; padding-left: 8px; font-size: 11px; }
+      .section-heading { margin-top: 72px; }
+      .shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+      .shortcut { min-height: 102px; }
+      .bottom-note { margin-top: 26px; text-align: center; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Orbit home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/><path d="M3.8 12c0-3.1 3.7-5.6 8.2-5.6s8.2 2.5 8.2 5.6-3.7 5.6-8.2 5.6S3.8 15.1 3.8 12Z" stroke="currentColor" stroke-width="1.5" transform="rotate(-27 12 12)"/><circle cx="18.2" cy="6.3" r="1" fill="currentColor"/></svg>
+        </span>
+        <span>orbit <span class="brand-word">/ browser</span></span>
+      </a>
+      <div class="top-actions">
+        <button class="icon-button" id="focus-search" type="button" aria-label="Focus search" title="Search (Ctrl+K)">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" stroke-width="1.7"/><path d="m15.4 15.4 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro" aria-label="Today">
+        <p class="eyebrow" id="greeting">A little space to explore</p>
+        <h1 class="clock" id="clock">09:41</h1>
+        <p class="date" id="date"></p>
+      </section>
+
+      <form class="search-wrap" id="search-form" role="search">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" stroke-width="1.7"/><path d="m15.4 15.4 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <input id="search-input" type="text" placeholder="Search the web or enter an address" aria-label="Search the web or enter an address" autocomplete="off" spellcheck="false">
+          <select class="engine-select" id="engine-select" aria-label="Search engine">
+            <option value="https://www.google.com/search?q=">Google</option>
+            <option value="https://duckduckgo.com/?q=">DuckDuckGo</option>
+            <option value="https://www.bing.com/search?q=">Bing</option>
+          </select>
+          <button class="submit-search" type="submit" aria-label="Search">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <p class="search-hint">A fresh start, every time <span aria-hidden="true">·</span> <kbd>Ctrl</kbd> <kbd>K</kbd> to search</p>
+      </form>
+
+      <div class="section-heading">
+        <h2>Your places</h2>
+        <span>Shortcuts</span>
+      </div>
+      <nav class="shortcuts" id="shortcuts" aria-label="Favorite websites"></nav>
+      <div class="bottom-note">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5 14.6 9l5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8L12 3.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <span>Make room for what matters.</span>
+      </div>
+    </main>
+
+    <footer>
+      <span class="footer-status"><span class="status-dot"></span> All systems feeling good</span>
+      <span>Made for your next great idea.</span>
+    </footer>
+  </div>
+
+  <dialog id="shortcut-dialog">
+    <form id="shortcut-form">
+      <h2>Add a shortcut</h2>
+      <p>Keep your favorite corner of the internet close.</p>
+      <div class="field">
+        <label for="shortcut-name">Name</label>
+        <input id="shortcut-name" name="name" maxlength="24" placeholder="e.g. My workspace" required>
+      </div>
+      <div class="field">
+        <label for="shortcut-url">Website address</label>
+        <input id="shortcut-url" name="url" type="text" inputmode="url" placeholder="example.com" required>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="cancel-shortcut">Cancel</button>
+        <button class="save" type="submit">Add shortcut</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    (function () {
+      const clock = document.getElementById("clock");
+      const date = document.getElementById("date");
+      const greeting = document.getElementById("greeting");
+      const searchInput = document.getElementById("search-input");
+      const engineSelect = document.getElementById("engine-select");
+      const shortcutsElement = document.getElementById("shortcuts");
+      const dialog = document.getElementById("shortcut-dialog");
+      const shortcutForm = document.getElementById("shortcut-form");
+      const shortcutName = document.getElementById("shortcut-name");
+      const shortcutUrl = document.getElementById("shortcut-url");
+      const storageKey = "orbit-shortcuts";
+      const defaults = [
+        { name: "YouTube", url: "https://youtube.com", letter: "▶", color: "#ff7777", bg: "rgba(255,71,71,.1)" },
+        { name: "GitHub", url: "https://github.com", letter: "⌘", color: "#e5e6eb", bg: "rgba(255,255,255,.08)" },
+        { name: "Wikipedia", url: "https://wikipedia.org", letter: "W", color: "#c5c7d0", bg: "rgba(164,171,196,.1)" },
+        { name: "Reddit", url: "https://reddit.com", letter: "r", color: "#ff9670", bg: "rgba(255,105,64,.1)" }
+      ];
+
+      function updateTime() {
+        const now = new Date();
+        clock.textContent = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
+        date.textContent = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(now);
+        const hour = now.getHours();
+        greeting.textContent = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+      }
+
+      function readShortcuts() {
+        try {
+          const saved = localStorage.getItem(storageKey);
+          return saved ? JSON.parse(saved) : defaults;
+        } catch (error) {
+          console.warn("Could not load saved shortcuts.", error);
+          return defaults;
+        }
+      }
+
+      function saveShortcuts(shortcuts) {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(shortcuts));
+        } catch (error) {
+          console.error("Could not save shortcuts.", error);
+        }
+      }
+
+      function makeShortcut(item, index) {
+        const link = document.createElement("a");
+        link.className = "shortcut";
+        link.href = item.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.setAttribute("aria-label", item.name);
+
+        const icon = document.createElement("span");
+        icon.className = "shortcut-icon";
+        icon.style.setProperty("--shortcut-color", item.color || "#c8f169");
+        icon.style.setProperty("--shortcut-bg", item.bg || "rgba(200,241,105,.09)");
+        icon.textContent = item.letter || item.name.trim().charAt(0).toUpperCase();
+
+        const label = document.createElement("span");
+        label.className = "shortcut-label";
+        label.textContent = item.name;
+        link.append(icon, label);
+
+        const remove = document.createElement("button");
+        remove.className = "remove-shortcut";
+        remove.type = "button";
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", "Remove " + item.name);
+        remove.addEventListener("click", function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          const shortcuts = readShortcuts();
+          shortcuts.splice(index, 1);
+          saveShortcuts(shortcuts);
+          renderShortcuts();
+        });
+        link.appendChild(remove);
+        return link;
+      }
+
+      function renderShortcuts() {
+        const shortcuts = readShortcuts();
+        shortcutsElement.replaceChildren();
+        shortcuts.forEach(function (item, index) {
+          shortcutsElement.appendChild(makeShortcut(item, index));
+        });
+
+        const add = document.createElement("button");
+        add.className = "shortcut add-shortcut";
+        add.type = "button";
+        add.innerHTML = '<span class="shortcut-icon" aria-hidden="true">+</span><span class="shortcut-label">Add shortcut</span>';
+        add.addEventListener("click", function () {
+          shortcutForm.reset();
+          dialog.showModal();
+          shortcutName.focus();
+        });
+        shortcutsElement.appendChild(add);
+      }
+
+      function normalizeUrl(value) {
+        const trimmed = value.trim();
+        if (!trimmed) return null;
+        if (/^https?:\/\//i.test(trimmed)) {
+          try {
+            const parsed = new URL(trimmed);
+            return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
+          } catch (error) {
+            return null;
+          }
+        }
+        if (/^[\w.-]+\.[a-z]{2,}(?::\d+)?(?:[/?#][^\s]*)?$/i.test(trimmed)) {
+          return "https://" + trimmed;
+        }
+        return null;
+      }
+
+      document.getElementById("search-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        const query = searchInput.value.trim();
+        if (!query) {
+          searchInput.focus();
+          return;
+        }
+        const address = normalizeUrl(query);
+        window.location.assign(address || engineSelect.value + encodeURIComponent(query));
+      });
+
+      document.getElementById("focus-search").addEventListener("click", function () {
+        searchInput.focus();
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+          event.preventDefault();
+          searchInput.focus();
+        }
+        if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
+            !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+          event.preventDefault();
+          searchInput.focus();
+        }
+      });
+
+      shortcutForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        const name = shortcutName.value.trim();
+        const url = normalizeUrl(shortcutUrl.value);
+        if (!name || !url) {
+          shortcutUrl.setCustomValidity("Enter a valid website address, like example.com.");
+          shortcutUrl.reportValidity();
+          shortcutUrl.addEventListener("input", function clearUrlError() {
+            shortcutUrl.setCustomValidity("");
+            shortcutUrl.removeEventListener("input", clearUrlError);
+          }, { once: true });
+          return;
+        }
+        const shortcuts = readShortcuts();
+        shortcuts.push({ name: name, url: url });
+        saveShortcuts(shortcuts);
+        renderShortcuts();
+        dialog.close();
+      });
+
+      document.getElementById("cancel-shortcut").addEventListener("click", function () {
+        dialog.close();
+      });
+      dialog.addEventListener("click", function (event) {
+        if (event.target === dialog) dialog.close();
+      });
+
+      updateTime();
+      window.setInterval(updateTime, 15000);
+      renderShortcuts();
+    }());
+  </script>
+</body>
+</html>
